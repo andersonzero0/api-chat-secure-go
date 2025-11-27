@@ -1,0 +1,24 @@
+$token=
+
+### Register a new user
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "username": "liviamaria",
+  "password": "123",
+  "public_key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq1JcCf9LuNNZ/nA9HZOP\n5mJvcTkdWMq03Ia8xVrL+HlFPeiWQrpkFviBAtVZigN5rtRoBhae0s9fwFIvv0U8\nrcp+j2JIxBLxhE3Pkkoj3+LYuQXa8N/47Hpe9OvKRyC63EhSPf361+g/YscJz0Z7\nY4Y1DYjOvJWJubzxy6w/f8vNztlwyjRtymNaUjC96TfjrACc79QYT31e37Wpbwkm\nUQnhNeH9sNmrbyzDXGXjPrv2JF487N3Q9wgjvwZ3BsDAgMrJYWEogQ8W0S/yWUbF\nJsxm5omPLZlpnxCj3gQDCWb/2lW7akaSjBSc/fkUNCBtP6la7iw0Oj3eyniaNRJf\noQIDAQAB\n-----END PUBLIC KEY-----"
+}
+
+### Login
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "liviamaria",
+  "password": "123"
+}
+
+### Get user
+GET http://localhost:8080/api/v1/users/1a67edfc-c896-11f0-ace9-00155d1e287f
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiMWE2N2VkZmMtYzg5Ni0xMWYwLWFjZTktMDAxNTVkMWUyODdmIiwidXNlcm5hbWUiOiJhbmRlcnNvbnZpYW5hIiwiZXhwIjoxNzY0MDA3MzE2LCJpYXQiOjE3NjM5MjA5MTZ9.NxE9_yqpq7kHzhrJ44TdPspPV-6WtmdaSmYzshPRsSE

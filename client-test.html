@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Seguro - Cliente de Teste</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button.disconnect {
+            background: #f44336;
+        }
+        button.disconnect:hover {
+            background: #da190b;
+        }
+        #messages {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 8px;
+            background: #e3f2fd;
+            border-radius: 4px;
+        }
+        .message.sent {
+            background: #c8e6c9;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .status.connected {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        .status.disconnected {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Chat Seguro - Cliente de Teste</h1>
+
+        <!-- Status da Conexão -->
+        <div id="status" class="status disconnected">Desconectado</div>
+
+        <!-- Seção de Autenticação -->
+        <div class="section">
+            <h2>1. Conectar ao WebSocket</h2>
+            <input type="text" id="token" placeholder="Cole seu token JWT aqui">
+            <button onclick="connectWebSocket()">Conectar</button>
+            <button class="disconnect" onclick="disconnectWebSocket()">Desconectar</button>
+        </div>
+
+        <!-- Seção de Mensagens -->
+        <div class="section">
+            <h2>2. Mensagens Recebidas</h2>
+            <div id="messages"></div>
+        </div>
+
+        <!-- Seção de Envio -->
+        <div class="section">
+            <h2>3. Enviar Mensagem</h2>
+            <input type="text" id="receiverId" placeholder="ID do destinatário (UUID)">
+            <textarea id="messageContent" placeholder="Digite sua mensagem aqui" rows="3"></textarea>
+            <button onclick="sendMessage()">Enviar Mensagem</button>
+        </div>
+
+        <!-- Seção de Histórico -->
+        <div class="section">
+            <h2>4. Buscar Histórico</h2>
+            <input type="text" id="historyUserId" placeholder="ID do usuário (UUID)">
+            <button onclick="getHistory()">Buscar Histórico</button>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let currentToken = '';
+        const API_URL = 'http://localhost:8080/api/v1';
+        const WS_URL = 'ws://localhost:8080/api/v1/ws';
+
+        function updateStatus(connected) {
+            const statusEl = document.getElementById('status');
+            if (connected) {
+                statusEl.textContent = '✓ Conectado ao WebSocket';
+                statusEl.className = 'status connected';
+            } else {
+                statusEl.textContent = '✗ Desconectado';
+                statusEl.className = 'status disconnected';
+            }
+        }
+
+        function addMessage(type, data) {
+            const messagesEl = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            if (typeof data === 'string') {
+                messageDiv.textContent = data;
+            } else {
+                messageDiv.innerHTML = `
+                    <strong>Nova Mensagem</strong><br>
+                    De: ${data.sender_id}<br>
+                    Para: ${data.receiver_id}<br>
+                    ID: ${data.message_id}<br>
+                    Conteúdo (criptografado): ${data.content.substring(0, 50)}...
+                `;
+            }
+
+            messagesEl.appendChild(messageDiv);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        function connectWebSocket() {
+            const token = document.getElementById('token').value;
+            if (!token) {
+                alert('Por favor, insira um token JWT');
+                return;
+            }
+
+            currentToken = token;
+
+            try {
+                ws = new WebSocket(`${WS_URL}?token=${token}`);
+
+                ws.onopen = () => {
+                    console.log('WebSocket conectado');
+                    updateStatus(true);
+                    addMessage('received', 'Conectado ao servidor WebSocket');
+                };
+
+                ws.onmessage = (event) => {
+                    console.log('Mensagem recebida:', event.data);
+                    try {
+                        const data = JSON.parse(event.data);
+                        addMessage('received', data);
+                    } catch (e) {
+                        addMessage('received', event.data);
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error('Erro no WebSocket:', error);
+                    addMessage('received', 'Erro na conexão WebSocket');
+                };
+
+                ws.onclose = () => {
+                    console.log('WebSocket desconectado');
+                    updateStatus(false);
+                    addMessage('received', 'Desconectado do servidor');
+                    ws = null;
+                };
+            } catch (error) {
+                console.error('Erro ao conectar:', error);
+                alert('Erro ao conectar ao WebSocket');
+            }
+        }
+
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.close();
+                ws = null;
+                updateStatus(false);
+            }
+        }
+
+        async function sendMessage() {
+            const receiverId = document.getElementById('receiverId').value;
+            const content = document.getElementById('messageContent').value;
+
+            if (!currentToken) {
+                alert('Por favor, conecte ao WebSocket primeiro');
+                return;
+            }
+
+            if (!receiverId || !content) {
+                alert('Por favor, preencha o ID do destinatário e a mensagem');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/messages`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify({
+                        receiver_id: receiverId,
+                        content: content
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    addMessage('sent', `Mensagem enviada! Status: ${data.status}`);
+                    document.getElementById('messageContent').value = '';
+                } else {
+                    addMessage('sent', `Erro: ${data.error}`);
+                }
+            } catch (error) {
+                console.error('Erro ao enviar mensagem:', error);
+                alert('Erro ao enviar mensagem');
+            }
+        }
+
+        async function getHistory() {
+            const userId = document.getElementById('historyUserId').value;
+
+            if (!currentToken) {
+                alert('Por favor, conecte ao WebSocket primeiro');
+                return;
+            }
+
+            if (!userId) {
+                alert('Por favor, insira o ID do usuário');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/messages/conversation/${userId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const messagesEl = document.getElementById('messages');
+                    messagesEl.innerHTML = '<strong>Histórico de Mensagens:</strong><br>';
+
+                    if (data.messages && data.messages.length > 0) {
+                        data.messages.reverse().forEach(msg => {
+                            addMessage('received', {
+                                sender_id: msg.sender_id,
+                                receiver_id: msg.receiver_id,
+                                message_id: msg.id,
+                                content: msg.content
+                            });
+                        });
+                    } else {
+                        addMessage('received', 'Nenhuma mensagem encontrada');
+                    }
+                } else {
+                    alert(`Erro: ${data.error}`);
+                }
+            } catch (error) {
+                console.error('Erro ao buscar histórico:', error);
+                alert('Erro ao buscar histórico');
+            }
+        }
+
+        // Permite enviar mensagem com Enter
+        document.getElementById('messageContent').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
+

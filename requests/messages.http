@@ -1,0 +1,14 @@
+### Enviar mensagem
+POST http://localhost:8080/api/v1/messages
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "receiver_id": "{{receiver_user_id}}",
+  "content": "Olá! Esta é uma mensagem de teste."
+}
+
+### Buscar conversa com um usuário
+GET http://localhost:8080/api/v1/messages/conversation/{{other_user_id}}
+Authorization: Bearer {{token}}
+
